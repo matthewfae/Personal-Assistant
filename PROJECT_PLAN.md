@@ -249,8 +249,7 @@ Secret management, DB access patterns, file permissions, rate limiting.
 ### Backups (considered, skipped 2026-10-29)
 No backups of `personal_assistant.db`, on purpose: losing the data would be acceptable, and every option adds an inconvenience (nightly file, new account) or a privacy cost (health data stored off the box). Cheapest if wanted later: a nightly `sqlite3 .backup` (not a plain copy, since the DB uses WAL), sent to Matt via Telegram `sendDocument`, optionally encrypted, with a healthchecks.io check.
 
-### Rate Limiting
-Protect against rapid Telegram message bursts exhausting API credits:
-- Turns already run one at a time (the core's turn queue). What's missing is protection against *volume*: a burst of N messages still queues N full turns.
-- Options: coalesce messages that arrive while a turn is running into the next turn (the turn queue is the natural place), or cap turns per time window.
-- Backpressure signal to user if a turn is already running
+### Rate Limiting (low priority)
+Cost protection comes from a monthly spend limit (with usage alerts) set in the Anthropic Console, not from the app. Only Matt can start turns (Telegram allowlist; webhooks need the bearer token), so an in-app limit wouldn't stop an outsider: anyone past those has the credentials anyway, and a leaked `ANTHROPIC_API_KEY` skips the bot entirely. The spend limit caps every case, a self-inflicted runaway included.
+
+In-app limits would only guard against our own bugs (a job loop, a scheduler misfire). Existing guards: 15 API calls per turn, per-hook webhook cooldowns, at most one catch-up per missed scheduled run. If more is ever wanted: coalesce messages that arrive mid-turn into the next turn (the turn queue is the natural place), or cap turns per time window.
